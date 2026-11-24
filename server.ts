@@ -14,11 +14,16 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const projectRoot = fs.existsSync(path.join(__dirname, 'package.json'))
+  ? __dirname
+  : path.resolve(__dirname, '..');
 
 const app = express();
 const execFileAsync = promisify(execFile);
 const PORT = Number.parseInt(process.env.PORT || '3000', 10) || 3000;
 const FIREBASE_PROJECT_ID = process.env.FIREBASE_PROJECT_ID?.trim() || 'sublime-ruler-kt3g1';
+let ffmpegReady = false;
+let ffmpegVersion = '';
 
 interface FirebaseIdentity {
   uid: string;
@@ -102,18 +107,89 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Ensure upload & data directories exist. Production can mount both locations on persistent storage.
-const uploadsDir = process.env.UPLOADS_DIR?.trim() || path.join(__dirname, 'public', 'uploads');
+const uploadsDir = process.env.UPLOADS_DIR?.trim() || path.join(projectRoot, 'public', 'uploads');
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const dataDir = process.env.DATA_DIR?.trim() || path.join(__dirname, 'data');
+const dataDir = process.env.DATA_DIR?.trim() || path.join(projectRoot, 'data');
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 const schedulerStorePath = path.join(dataDir, 'scheduler-store.json');
+const schedulerLockPath = path.join(dataDir, 'scheduler.lock');
+const mediaManifestPath = path.join(dataDir, 'media-manifest.json');
 
-// Serve public uploads statically
+interface MediaAssetRecord {
+  ownerId: string;
+  filename: string;
+  originalName: string;
+  mimeType: string;
+  source: 'uploaded' | 'ai_generated';
+  createdAt: string;
+}
+
+function loadMediaManifest(): Record<string, MediaAssetRecord> {
+  try {
+    if (!fs.existsSync(mediaManifestPath)) return {};
+    const parsed = JSON.parse(fs.readFileSync(mediaManifestPath, 'utf-8'));
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch (error) {
+    console.error('Failed to read media-manifest.json:', error);
+    return {};
+  }
+}
+
+function saveMediaManifest(manifest: Record<string, MediaAssetRecord>) {
+  const temporaryPath = `${mediaManifestPath}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(temporaryPath, JSON.stringify(manifest, null, 2), 'utf-8');
+    fs.renameSync(temporaryPath, mediaManifestPath);
+  } catch (error) {
+    try {
+      if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
+    } catch {
+      // Ignore cleanup errors after reporting the original failure.
+    }
+    console.error('Failed to save media-manifest.json:', error);
+  }
+}
+
+function registerMediaAsset(
+  ownerId: string,
+  filename: string,
+  originalName: string,
+  mimeType: string,
+  source: MediaAssetRecord['source']
+) {
+  const manifest = loadMediaManifest();
+  manifest[filename] = {
+    ownerId,
+    filename,
+    originalName,
+    mimeType,
+    source,
+    createdAt: new Date().toISOString(),
+  };
+  saveMediaManifest(manifest);
+}
+
+function getOwnedMediaAsset(req: Request, filename: string): MediaAssetRecord | null {
+  const userId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+  const asset = loadMediaManifest()[filename];
+  return userId && asset?.ownerId === userId ? asset : null;
+}
+
+function removeMediaAsset(filename: string) {
+  const manifest = loadMediaManifest();
+  if (manifest[filename]) {
+    delete manifest[filename];
+    saveMediaManifest(manifest);
+  }
+}
+
+// Upload URLs remain public so Publora and browser media elements can fetch them. All
+// authenticated list/rename/delete operations are owner-scoped through the manifest.
 app.use('/uploads', express.static(uploadsDir));
 
 // Multer storage config
@@ -362,9 +438,16 @@ function loadSchedulerStore(): SchedulerStore {
 }
 
 function saveSchedulerStore(store: SchedulerStore) {
+  const temporaryPath = `${schedulerStorePath}.${process.pid}.tmp`;
   try {
-    fs.writeFileSync(schedulerStorePath, JSON.stringify(store, null, 2), 'utf-8');
+    fs.writeFileSync(temporaryPath, JSON.stringify(store, null, 2), 'utf-8');
+    fs.renameSync(temporaryPath, schedulerStorePath);
   } catch (err) {
+    try {
+      if (fs.existsSync(temporaryPath)) fs.unlinkSync(temporaryPath);
+    } catch {
+      // Ignore cleanup errors after reporting the original failure.
+    }
     console.error('Failed to save scheduler-store.json:', err);
   }
 }
@@ -724,18 +807,29 @@ app.get('/api/health', (_req: Request, res: Response) => {
       return false;
     }
   });
-  const schedulerStoreReady = fs.existsSync(schedulerStorePath) || storageReady;
+  let schedulerStoreReady = false;
+  try {
+    loadSchedulerStore();
+    schedulerStoreReady = storageReady;
+  } catch {
+    schedulerStoreReady = false;
+  }
+  const ready = storageReady && schedulerStoreReady && ffmpegReady;
 
-  res.status(storageReady && schedulerStoreReady ? 200 : 503).json({
-    ok: storageReady && schedulerStoreReady,
+  res.status(ready ? 200 : 503).json({
+    ok: ready,
     service: 'autosocial-ai',
+    readiness: {
+      critical: ['storage', 'scheduler', 'ffmpeg'],
+      optional: ['gemini', 'publora'],
+    },
     dependencies: {
-      firebase: { configured: Boolean(FIREBASE_PROJECT_ID) },
+      firebase: { configured: Boolean(FIREBASE_PROJECT_ID), projectId: FIREBASE_PROJECT_ID },
       gemini: { configured: geminiConfigured },
       publora: { configured: publoraConfigured },
-      ffmpeg: { configured: true, renderer: 'ffmpeg-scene-renderer' },
+      ffmpeg: { ready: ffmpegReady, version: ffmpegVersion, renderer: 'ffmpeg-scene-renderer' },
       storage: { ready: storageReady },
-      scheduler: { ready: schedulerStoreReady },
+      scheduler: { ready: schedulerStoreReady, mode: 'persistent-json-single-instance' },
     },
     serverTime: new Date().toISOString(),
   });
@@ -1423,6 +1517,11 @@ app.post('/api/ai/generate-image', async (req: Request, res: Response) => {
     return res.status(500).json({ success: false, error: 'GEMINI_API_KEY missing' });
   }
 
+  const ownerId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+  if (!ownerId) {
+    return res.status(401).json({ success: false, error: 'Authenticated user is required.' });
+  }
+
   const defaultModel =
     'gemini-2.5-flash-image';
   const modelName =
@@ -1448,8 +1547,9 @@ app.post('/api/ai/generate-image', async (req: Request, res: Response) => {
     // Optional reference image for editing/variations
     if (referenceImageUrl && typeof referenceImageUrl === 'string') {
       if (referenceImageUrl.startsWith('/uploads/')) {
-        const refPath = path.join(uploadsDir, path.basename(referenceImageUrl));
-        if (fs.existsSync(refPath)) {
+        const referenceFilename = path.basename(referenceImageUrl);
+        const refPath = path.join(uploadsDir, referenceFilename);
+        if (getOwnedMediaAsset(req, referenceFilename) && fs.existsSync(refPath)) {
           const buf = fs.readFileSync(refPath);
           parts.push({
             inlineData: {
@@ -1489,6 +1589,7 @@ app.post('/api/ai/generate-image', async (req: Request, res: Response) => {
             .substring(2, 7)}.${ext}`;
           const filePath = path.join(uploadsDir, fileName);
           fs.writeFileSync(filePath, Buffer.from(part.inlineData.data, 'base64'));
+          registerMediaAsset(ownerId, fileName, fileName, mimeType, 'ai_generated');
           generatedImages.push({
             imageUrl: `/uploads/${fileName}`,
             filename: fileName,
@@ -1534,6 +1635,7 @@ app.post('/api/ai/generate-image', async (req: Request, res: Response) => {
 // 5. Lightweight asynchronous FFmpeg scene video renderer.
 interface VideoJob {
   jobId: string;
+  userId: string;
   interactionId?: string;
   modelUsed: string;
   endpoint: string;
@@ -1624,6 +1726,7 @@ async function renderFfmpegSceneVideo(job: VideoJob) {
   job.httpStatus = 200;
   job.videoUrl = `/uploads/${fileName}`;
   job.filename = fileName;
+  registerMediaAsset(job.userId, fileName, fileName, 'video/mp4', 'ai_generated');
   job.updatedAt = new Date().toISOString();
 }
 
@@ -1632,12 +1735,17 @@ app.post('/api/ai/generate-video', async (req: Request, res: Response) => {
   if (!prompt || !String(prompt).trim()) {
     return res.status(400).json({ success: false, error: 'Video prompt is required' });
   }
+  const userId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+  if (!userId) {
+    return res.status(401).json({ success: false, error: 'Authenticated user is required.' });
+  }
 
   const validAspect = aspectRatio === '16:9' ? '16:9' : '9:16';
   const validDuration = ['5s', '10s', '15s'].includes(duration) ? duration : '10s';
   const jobId = `ffmpeg-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
   const job: VideoJob = {
     jobId,
+    userId,
     modelUsed: 'FFmpeg scene renderer',
     endpoint: 'local ffmpeg binary',
     status: 'queued',
@@ -1673,6 +1781,10 @@ app.get('/api/ai/video-status/:jobId', async (req: Request, res: Response) => {
   const providedJobId = req.params.jobId;
   const job = videoJobs.get(providedJobId);
   if (!job) {
+    return res.status(404).json({ success: false, error: 'Video job not found' });
+  }
+  const userId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+  if (!userId || job.userId !== userId) {
     return res.status(404).json({ success: false, error: 'Video job not found' });
   }
   return res.json({ success: job.status !== 'failed', ...job });
@@ -1786,8 +1898,19 @@ app.post('/api/media/upload', (req: Request, res: Response) => {
       return res.status(400).json({ success: false, error: 'No file uploaded or file rejected.' });
     }
 
+    const ownerId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+    if (!ownerId) {
+      try {
+        fs.unlinkSync(path.join(uploadsDir, req.file.filename));
+      } catch {
+        // Ignore cleanup errors after rejecting the unauthenticated upload.
+      }
+      return res.status(401).json({ success: false, error: 'Authenticated user is required.' });
+    }
+
     const fileUrl = `/uploads/${req.file.filename}`;
     const isVideo = req.file.mimetype.startsWith('video/');
+    registerMediaAsset(ownerId, req.file.filename, req.file.originalname, req.file.mimetype, 'uploaded');
 
     return res.json({
       success: true,
@@ -1804,14 +1927,18 @@ app.post('/api/media/upload', (req: Request, res: Response) => {
   });
 });
 
-app.get('/api/media/list', (_req: Request, res: Response) => {
+app.get('/api/media/list', (req: Request, res: Response) => {
   try {
+    const userId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+    if (!userId) return res.status(401).json({ success: false, error: 'Authenticated user is required.' });
     if (!fs.existsSync(uploadsDir)) {
       return res.json({ success: true, files: [] });
     }
+    const manifest = loadMediaManifest();
     const files = fs
       .readdirSync(uploadsDir)
       .filter((f) => f !== 'README.md' && !f.startsWith('.'))
+      .filter((f) => manifest[f]?.ownerId === userId)
       .map((fileName) => {
         const filePath = path.join(uploadsDir, fileName);
         const stats = fs.statSync(filePath);
@@ -1822,7 +1949,8 @@ app.get('/api/media/list', (_req: Request, res: Response) => {
           url: `/uploads/${fileName}`,
           sizeBytes: stats.size,
           mediaType: isVideo ? 'video' : 'image',
-          createdAt: stats.birthtime.toISOString(),
+          source: manifest[fileName]?.source || 'uploaded',
+          createdAt: manifest[fileName]?.createdAt || stats.birthtime.toISOString(),
         };
       })
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
@@ -1840,6 +1968,12 @@ app.patch('/api/media/:filename', (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: 'New filename is required' });
   }
 
+  const ownerId = (req as Request & { firebaseUser?: FirebaseIdentity }).firebaseUser?.uid;
+  const ownedAsset = getOwnedMediaAsset(req, safeOld);
+  if (!ownerId || !ownedAsset) {
+    return res.status(404).json({ success: false, error: 'File not found' });
+  }
+
   const oldPath = path.join(uploadsDir, safeOld);
   if (!fs.existsSync(oldPath)) {
     return res.status(404).json({ success: false, error: 'File not found' });
@@ -1854,6 +1988,14 @@ app.patch('/api/media/:filename', (req: Request, res: Response) => {
 
   try {
     fs.renameSync(oldPath, newPath);
+    const manifest = loadMediaManifest();
+    delete manifest[safeOld];
+    manifest[finalName] = {
+      ...ownedAsset,
+      filename: finalName,
+      originalName: String(newName).trim(),
+    };
+    saveMediaManifest(manifest);
     return res.json({
       success: true,
       filename: finalName,
@@ -1868,9 +2010,14 @@ app.delete('/api/media/:filename', (req: Request, res: Response) => {
   const safeFilename = path.basename(req.params.filename);
   const filePath = path.join(uploadsDir, safeFilename);
 
+  if (!getOwnedMediaAsset(req, safeFilename)) {
+    return res.status(404).json({ success: false, error: 'File not found' });
+  }
+
   if (fs.existsSync(filePath)) {
     try {
       fs.unlinkSync(filePath);
+      removeMediaAsset(safeFilename);
       return res.json({ success: true, message: 'File deleted' });
     } catch (err: any) {
       return res.status(500).json({ success: false, error: err.message });
@@ -1909,8 +2056,7 @@ async function executeAutomationOnServer(rule: StoredAutomationRule): Promise<{
     ? 'reel'
     : 'post';
 
-  const response = await ai.models.generateContent({
-    model: 'gemini-4-hydrogen',
+  const { response, modelUsed } = await generateTextWithFallback(ai, {
     contents: `Execute Instagram automation rule "${rule.name}" (${rule.description}).
 Category/Niche: ${rule.category || 'AI & Creator Growth'}.
 Return valid JSON: { "title": string, "hook": string, "caption": string, "hashtags": string, "cta": string, "format": "${format}" }`,
@@ -1935,7 +2081,7 @@ Return valid JSON: { "title": string, "hook": string, "caption": string, "hashta
   };
 
   return {
-    summary: `Generated draft "${draft.title}" via Gemini 4 Hydrogen.`,
+    summary: `Generated draft "${draft.title}" via ${modelUsed}.`,
     draft,
   };
 }
@@ -2078,6 +2224,35 @@ app.post('/api/scheduler/run-automation', async (req: Request, res: Response) =>
 
 let isSchedulerRunning = false;
 
+function acquireSchedulerLock(): boolean {
+  if (isSchedulerRunning) return false;
+  try {
+    if (fs.existsSync(schedulerLockPath)) {
+      const lockAgeMs = Date.now() - fs.statSync(schedulerLockPath).mtimeMs;
+      if (lockAgeMs < 10 * 60 * 1000) return false;
+      fs.unlinkSync(schedulerLockPath);
+    }
+    fs.writeFileSync(
+      schedulerLockPath,
+      JSON.stringify({ pid: process.pid, acquiredAt: new Date().toISOString() }),
+      { flag: 'wx' }
+    );
+    isSchedulerRunning = true;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function releaseSchedulerLock() {
+  isSchedulerRunning = false;
+  try {
+    if (fs.existsSync(schedulerLockPath)) fs.unlinkSync(schedulerLockPath);
+  } catch (error) {
+    console.error('Failed to release scheduler lock:', error);
+  }
+}
+
 function getScheduledLocalParts(date: Date, timezone?: string) {
   const timeZone = timezone || 'UTC';
   try {
@@ -2104,8 +2279,7 @@ function getScheduledLocalParts(date: Date, timezone?: string) {
 }
 
 async function runSchedulerTick() {
-  if (isSchedulerRunning) return;
-  isSchedulerRunning = true;
+  if (!acquireSchedulerLock()) return;
 
   try {
     const store = loadSchedulerStore();
@@ -2221,7 +2395,7 @@ async function runSchedulerTick() {
   } catch (e) {
     console.error('Scheduler tick error:', e);
   } finally {
-    isSchedulerRunning = false;
+    releaseSchedulerLock();
   }
 }
 
@@ -2244,6 +2418,18 @@ app.post('/api/scheduler/tick', async (_req: Request, res: Response) => {
 async function startServer() {
   const isProduction = process.env.NODE_ENV === 'production';
 
+  try {
+    const { stdout } = await execFileAsync('ffmpeg', ['-version'], {
+      timeout: 10_000,
+      maxBuffer: 256 * 1024,
+    });
+    ffmpegReady = true;
+    ffmpegVersion = String(stdout).split('\n')[0]?.trim() || 'available';
+  } catch (error: any) {
+    ffmpegReady = false;
+    console.error('FFmpeg is unavailable; video rendering and readiness checks will fail:', error?.message || error);
+  }
+
   if (!isProduction) {
     const { createServer } = await import('vite');
     const vite = await createServer({
@@ -2256,7 +2442,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(__dirname, 'dist');
+    const distPath = path.join(projectRoot, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distPath, 'index.html'));

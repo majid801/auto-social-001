@@ -1,0 +1,44 @@
+name: Validate full-stack container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build production container
+        run: docker build --tag autosocial-ai:test .
+      - name: Start production container
+        run: |
+          docker run --detach --name autosocial-ai \
+            --publish 3000:3000 \
+            --env FIREBASE_PROJECT_ID=sublime-ruler-kt3g1 \
+            autosocial-ai:test
+      - name: Wait for readiness
+        run: |
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent --show-error http://127.0.0.1:3000/api/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs autosocial-ai
+          exit 1
+      - name: Verify public routes and auth gate
+        run: |
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/manus-routes.json)" = "200"
+          test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:3000/api/media/list)" = "401"
+      - name: Stop container
+        if: always()
+        run: docker rm --force autosocial-ai || true
