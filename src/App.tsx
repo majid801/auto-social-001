@@ -40,7 +40,7 @@ function MainApp() {
   const [currentTab, setCurrentTab] = useState<NavTab>('dashboard');
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState<boolean>(false);
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
-    return localStorage.getItem('autosocial_theme') !== 'light';
+    return localStorage.getItem('autosocial_theme') === 'dark';
   });
 
   // Publora state
@@ -182,11 +182,11 @@ function MainApp() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex flex-col items-center justify-center space-y-4">
-        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-600 to-amber-500 animate-pulse flex items-center justify-center text-white font-black text-xl shadow-xl shadow-purple-600/30">
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center space-y-4">
+        <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-purple-600 via-pink-600 to-amber-500 flex items-center justify-center text-white font-black text-xl shadow-lg shadow-purple-600/20">
           AI
         </div>
-        <p className="text-xs font-semibold text-slate-400 tracking-wide">
+        <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 tracking-wide">
           Loading AutoSocial AI Platform...
         </p>
       </div>

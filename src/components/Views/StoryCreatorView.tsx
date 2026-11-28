@@ -24,8 +24,10 @@ import {
   fetchMediaList,
   publishPostViaPublora,
   triggerSchedulerTick,
+  ProvidersStatusResponse,
 } from '../../services/api';
 import { NavTab } from '../Sidebar';
+import { LocalProvidersPanel } from '../LocalProvidersPanel';
 
 interface StoryCreatorViewProps {
   onNavigate: (tab: NavTab) => void;
@@ -39,8 +41,10 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
 }) => {
   const { user } = useAuth();
 
+  const [providerStatus, setProviderStatus] = useState<ProvidersStatusResponse | null>(null);
+  const [selectedCheckpoint, setSelectedCheckpoint] = useState<string>('');
   const [topic, setTopic] = useState<string>('');
-  const [tone, setTone] = useState<string>('Authentic, Behind-the-Scenes & Interactive');
+  const [tone] = useState<string>('Authentic, Behind-the-Scenes & Interactive');
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [generatingFrameIdx, setGeneratingFrameIdx] = useState<number | null>(null);
 
@@ -92,6 +96,13 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
     }
   }, []);
 
+  useEffect(() => {
+    const ckpts = providerStatus?.comfyui?.checkpoints || [];
+    if (ckpts.length > 0 && (!selectedCheckpoint || !ckpts.includes(selectedCheckpoint))) {
+      setSelectedCheckpoint(providerStatus?.comfyui?.defaultCheckpoint || ckpts[0]);
+    }
+  }, [providerStatus]);
+
   const loadMedia = async () => {
     try {
       const res = await fetchMediaList();
@@ -116,7 +127,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
       });
 
       if (!res.success || !res.data) {
-        setFeedback({ type: 'error', message: res.error || 'Story generation failed.' });
+        setFeedback({ type: 'error', message: res.error || 'Story generation failed via local Ollama.' });
         return;
       }
 
@@ -134,7 +145,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
         );
         setActiveFrameIdx(0);
       }
-      setFeedback({ type: 'success', message: 'Story sequence generated with Gemini!' });
+      setFeedback({ type: 'success', message: 'Story sequence generated with local Ollama!' });
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Story generation failed.' });
     } finally {
@@ -153,6 +164,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
         prompt: `${frame.visualPrompt}. Vertical 9:16 Instagram Story background aesthetic.`,
         aspectRatio: '9:16',
         style: 'Vibrant Vertical Instagram Story',
+        checkpoint: selectedCheckpoint || undefined,
       });
       if (res.success && res.imageUrl) {
         setFrames((prev) =>
@@ -160,7 +172,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
         );
         loadMedia();
       } else {
-        setFeedback({ type: 'error', message: res.error || 'Image generation failed.' });
+        setFeedback({ type: 'error', message: res.error || 'ComfyUI image generation failed.' });
       }
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Image generation failed.' });
@@ -189,6 +201,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
 
   const currentFrame = frames[activeFrameIdx] || frames[0];
   const primaryMedia = currentFrame?.mediaUrl || frames.find((f) => f.mediaUrl)?.mediaUrl || '';
+  const checkpoints = providerStatus?.comfyui?.checkpoints || [];
 
   const handleSaveStory = async (status: 'draft' | 'awaiting_approval' | 'scheduled') => {
     if (!user) return;
@@ -303,7 +316,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in pb-12">
       <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-orange-500/10 text-orange-400 flex items-center justify-center border border-orange-500/20">
+          <div className="w-11 h-11 rounded-2xl bg-orange-50 dark:bg-orange-500/10 text-orange-600 dark:text-orange-400 flex items-center justify-center border border-orange-200 dark:border-orange-500/20">
             <Smartphone className="w-5 h-5" />
           </div>
           <div>
@@ -311,7 +324,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
               Instagram 9:16 Story Creator
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Design multi-frame interactive Story sequences with polls, question boxes, overlay text & 9:16 assets.
+              Design multi-frame interactive Story sequences with local Ollama copy, ComfyUI 9:16 backgrounds, polls & question boxes.
             </p>
           </div>
         </div>
@@ -327,7 +340,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="e.g. Behind the scenes launching our new AI product + follower Q&A..."
+            placeholder="e.g. Behind the scenes launching our new product + follower Q&A..."
             className="flex-1 px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs sm:text-sm text-slate-900 dark:text-white"
           />
           <button
@@ -341,12 +354,14 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
         </form>
       </div>
 
+      <LocalProvidersPanel compact onStatusChange={setProviderStatus} />
+
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -370,7 +385,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 flex items-center gap-1.5 ${
                   activeFrameIdx === idx
                     ? 'bg-purple-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-950 text-slate-400 border border-slate-800'
+                    : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <span>Frame {idx + 1}</span>
@@ -382,7 +397,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
           {currentFrame && (
             <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   Story Overlay Text
                 </label>
                 <textarea
@@ -401,7 +416,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Interactive Sticker Type
                   </label>
                   <select
@@ -423,7 +438,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Sticker Options / Prompt
                   </label>
                   <input
@@ -442,7 +457,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
               </div>
 
               <div>
-                <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                   9:16 Visual Background Prompt
                 </label>
                 <input
@@ -460,15 +475,33 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
               </div>
 
               <div className="flex flex-wrap gap-2 pt-1">
+                <select
+                  value={selectedCheckpoint}
+                  onChange={(e) => setSelectedCheckpoint(e.target.value)}
+                  className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white max-w-[190px]"
+                >
+                  {checkpoints.length > 0 ? (
+                    checkpoints.map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">ComfyUI Default Checkpoint</option>
+                  )}
+                </select>
+
                 <button
                   type="button"
                   onClick={() => handleGenerateFrameImage(activeFrameIdx)}
                   disabled={generatingFrameIdx === activeFrameIdx}
                   className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                 >
-                  <Sparkles className={`w-3.5 h-3.5 ${generatingFrameIdx === activeFrameIdx ? 'animate-spin' : ''}`} />
+                  <Sparkles
+                    className={`w-3.5 h-3.5 ${generatingFrameIdx === activeFrameIdx ? 'animate-spin' : ''}`}
+                  />
                   <span>
-                    {generatingFrameIdx === activeFrameIdx ? 'Generating...' : 'AI Generate 9:16 Background'}
+                    {generatingFrameIdx === activeFrameIdx ? 'Rendering...' : 'ComfyUI 9:16 Background'}
                   </span>
                 </button>
 
@@ -494,26 +527,28 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
               </div>
 
               {showPicker && (
-                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 max-h-40 overflow-y-auto">
-                  {libraryAssets.map((a) => (
-                    <button
-                      key={a.url}
-                      type="button"
-                      onClick={() => {
-                        setFrames((prev) =>
-                          prev.map((f, i) => (i === activeFrameIdx ? { ...f, mediaUrl: a.url } : f))
-                        );
-                        setShowPicker(false);
-                      }}
-                      className="aspect-9/16 rounded-lg overflow-hidden border border-slate-700 hover:border-purple-500"
-                    >
-                      {a.mediaType === 'video' ? (
-                        <video src={a.url} className="w-full h-full object-cover" />
-                      ) : (
-                        <img src={a.url} alt={a.filename} className="w-full h-full object-cover" />
-                      )}
-                    </button>
-                  ))}
+                <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-h-40 overflow-y-auto">
+                  {libraryAssets
+                    .filter((a) => a.mediaType === 'image' || a.mediaType === 'video')
+                    .map((a) => (
+                      <button
+                        key={a.url}
+                        type="button"
+                        onClick={() => {
+                          setFrames((prev) =>
+                            prev.map((f, i) => (i === activeFrameIdx ? { ...f, mediaUrl: a.url } : f))
+                          );
+                          setShowPicker(false);
+                        }}
+                        className="aspect-9/16 rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-purple-500"
+                      >
+                        {a.mediaType === 'video' ? (
+                          <video src={a.url} className="w-full h-full object-cover" />
+                        ) : (
+                          <img src={a.url} alt={a.filename} className="w-full h-full object-cover" />
+                        )}
+                      </button>
+                    ))}
                 </div>
               )}
             </div>
@@ -522,7 +557,7 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
 
         {/* Right: 9:16 Mobile Story Preview & Controls */}
         <div className="lg:col-span-5 p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-          <div className="relative aspect-9/16 max-h-[460px] mx-auto rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-800 flex flex-col justify-between">
+          <div className="relative aspect-9/16 max-h-[460px] mx-auto rounded-3xl overflow-hidden bg-slate-950 border-2 border-slate-200 dark:border-slate-800 flex flex-col justify-between">
             {currentFrame?.mediaUrl ? (
               currentFrame.mediaUrl.endsWith('.mp4') ? (
                 <video
@@ -626,15 +661,15 @@ export const StoryCreatorView: React.FC<StoryCreatorViewProps> = ({
             </div>
 
             {confirmPublish ? (
-              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
-                <p className="font-semibold text-amber-300">
+              <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-2 text-xs">
+                <p className="font-semibold text-amber-800 dark:text-amber-300">
                   Publish Frame {activeFrameIdx + 1} as a live Instagram Story on @{instagramAccount?.username || 'account'}?
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmPublish(false)}
-                    className="flex-1 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold"
+                    className="flex-1 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300 font-semibold"
                   >
                     Cancel
                   </button>

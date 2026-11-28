@@ -507,7 +507,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => setConfirmDeleteId(null)}
-                        className="px-2 py-1 rounded bg-slate-800 text-slate-300"
+                        className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
                       >
                         Cancel
                       </button>
@@ -527,7 +527,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => setConfirmPublishId(null)}
-                        className="px-2 py-1 rounded bg-slate-800 text-slate-300"
+                        className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
                       >
                         Cancel
                       </button>
@@ -546,14 +546,14 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
                   <div className="flex items-center gap-1">
                     <button
                       onClick={() => setPreviewPost(post)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       title="Preview in Feed"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => openEditor(post)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       title="Quick Edit"
                     >
                       <Edit3 className="w-4 h-4" />
@@ -574,7 +574,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
                     </button>
                     <button
                       onClick={() => handleDuplicate(post)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                      className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                       title="Duplicate Draft"
                     >
                       <Copy className="w-4 h-4" />
@@ -650,7 +650,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setEditingPost(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
               >
                 Cancel
               </button>
@@ -702,7 +702,7 @@ export const DraftsView: React.FC<DraftsViewProps> = ({
             <div className="flex justify-end gap-2 pt-2">
               <button
                 onClick={() => setSchedulingPost(null)}
-                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
               >
                 Cancel
               </button>

@@ -15,6 +15,7 @@ import {
   Edit3,
   PenSquare,
   X,
+  Music,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { collection, query, where, getDocs, deleteDoc, doc, addDoc, updateDoc } from 'firebase/firestore';
@@ -32,7 +33,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
   const [mediaItems, setMediaItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video' | 'ai_generated'>('all');
+  const [typeFilter, setTypeFilter] = useState<'all' | 'image' | 'video' | 'audio' | 'ai_generated'>('all');
   const [sortBy, setSortBy] = useState<'newest' | 'oldest' | 'largest' | 'name'>('newest');
   const [isUploading, setIsUploading] = useState<boolean>(false);
   const [banner, setBanner] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -87,7 +88,8 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
             url: sf.url,
             mediaType: sf.mediaType,
             sizeBytes: sf.sizeBytes,
-            source: sf.filename.startsWith('ai-') ? 'ai_generated' : 'uploaded',
+            source: sf.source || (sf.filename.startsWith('ai-') ? 'ai_generated' : 'uploaded'),
+            model: sf.model,
             createdAt: sf.createdAt,
           });
         }
@@ -105,11 +107,24 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
     const file = e.target.files?.[0];
     if (!file || !user) return;
 
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime'];
-    if (!allowedTypes.includes(file.type)) {
+    const allowedTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/webp',
+      'video/mp4',
+      'video/quicktime',
+      'audio/mpeg',
+      'audio/mp3',
+      'audio/wav',
+      'audio/x-wav',
+      'audio/mp4',
+      'audio/x-m4a',
+    ];
+    const extAllowed = /\.(jpe?g|png|webp|mp4|mov|mp3|wav|m4a)$/i.test(file.name);
+    if (!allowedTypes.includes(file.type) && !extAllowed) {
       setBanner({
         type: 'error',
-        message: `Unsupported file format: ${file.type}. Upload JPEG, PNG, WEBP, or MP4.`,
+        message: `Unsupported file format: ${file.type || file.name}. Upload JPEG, PNG, WEBP, MP4, MP3, WAV, or M4A.`,
       });
       return;
     }
@@ -233,6 +248,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
     .filter((item) => {
       if (typeFilter === 'image' && item.mediaType !== 'image') return false;
       if (typeFilter === 'video' && item.mediaType !== 'video') return false;
+      if (typeFilter === 'audio' && item.mediaType !== 'audio') return false;
       if (typeFilter === 'ai_generated' && item.source !== 'ai_generated') return false;
       if (searchQuery) {
         return item.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -258,7 +274,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
               Media Library & Asset Vault
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Search, sort, rename, preview, and attach Instagram images & 9:16 Reels clips.
+              Search, sort, rename, preview, and attach Instagram images, 9:16 Reels clips, and background audio tracks.
             </p>
           </div>
         </div>
@@ -269,7 +285,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
           <input
             type="file"
             onChange={handleFileUpload}
-            accept="image/*,video/*"
+            accept="image/*,video/*,audio/*,.mp3,.wav,.m4a"
             className="hidden"
             disabled={isUploading}
           />
@@ -280,8 +296,8 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
             banner.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+              ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-400'
+              : 'bg-rose-500/10 border-rose-500/20 text-rose-700 dark:text-rose-400'
           }`}
         >
           {banner.type === 'success' ? (
@@ -299,6 +315,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
             { id: 'all', label: `All (${mediaItems.length})` },
             { id: 'image', label: 'Images' },
             { id: 'video', label: 'Videos' },
+            { id: 'audio', label: 'Audio' },
             { id: 'ai_generated', label: 'AI Generated' },
           ].map((tab) => (
             <button
@@ -307,7 +324,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
               className={`flex-1 md:flex-initial px-3 py-1.5 rounded-lg font-semibold transition ${
                 typeFilter === tab.id
                   ? 'bg-purple-600 text-white'
-                  : 'text-slate-500 hover:text-white'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {tab.label}
@@ -363,6 +380,15 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
               >
                 {item.mediaType === 'video' ? (
                   <video src={item.url} className="w-full h-full object-cover" />
+                ) : item.mediaType === 'audio' ? (
+                  <div className="w-full h-full bg-slate-100 dark:bg-slate-900 flex flex-col items-center justify-center p-3 gap-2">
+                    <div className="w-11 h-11 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+                      <Music className="w-5 h-5" />
+                    </div>
+                    <span className="text-[10px] font-semibold text-slate-600 dark:text-slate-300 truncate max-w-full">
+                      Audio Track
+                    </span>
+                  </div>
                 ) : (
                   <img
                     src={item.url}
@@ -374,11 +400,15 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
                 <div className="absolute top-2 left-2">
                   {item.source === 'ai_generated' ? (
                     <span className="px-1.5 py-0.5 rounded-md bg-purple-600/90 text-white text-[9px] font-bold flex items-center gap-1">
-                      <Sparkles className="w-2.5 h-2.5" /> AI
+                      <Sparkles className="w-2.5 h-2.5" /> {item.model || 'AI'}
                     </span>
                   ) : item.mediaType === 'video' ? (
                     <span className="px-1.5 py-0.5 rounded-md bg-blue-600/90 text-white text-[9px] font-bold flex items-center gap-1">
                       <Film className="w-2.5 h-2.5" /> Video
+                    </span>
+                  ) : item.mediaType === 'audio' ? (
+                    <span className="px-1.5 py-0.5 rounded-md bg-indigo-600/90 text-white text-[9px] font-bold flex items-center gap-1">
+                      <Music className="w-2.5 h-2.5" /> Audio
                     </span>
                   ) : (
                     <span className="px-1.5 py-0.5 rounded-md bg-black/60 text-white text-[9px]">
@@ -401,11 +431,11 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
                 <div className="flex items-center justify-between text-[10px] text-slate-400">
                   <span>{formatFileSize(item.sizeBytes)}</span>
                   <div className="flex items-center gap-1">
-                    {onNavigate && (
+                    {onNavigate && item.mediaType !== 'audio' && (
                       <button
                         type="button"
                         onClick={() => handleUseInComposer(item)}
-                        className="p-1 text-emerald-400 hover:text-emerald-300"
+                        className="p-1 text-emerald-600 dark:text-emerald-400 hover:text-emerald-500"
                         title="Use in Post Composer"
                       >
                         <PenSquare className="w-3 h-3" />
@@ -417,7 +447,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
                         setRenamingItem(item);
                         setRenameText(item.name);
                       }}
-                      className="p-1 text-slate-400 hover:text-white"
+                      className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                       title="Rename"
                     >
                       <Edit3 className="w-3 h-3" />
@@ -425,7 +455,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
                     <button
                       type="button"
                       onClick={() => copyUrl(item.url)}
-                      className="p-1 text-slate-400 hover:text-white"
+                      className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                       title="Copy URL"
                     >
                       {copiedUrl === item.url ? (
@@ -462,24 +492,24 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
 
       {/* Rename Modal */}
       {renamingItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs">
           <form
             onSubmit={handleRenameSubmit}
-            className="w-full max-w-sm rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-xs"
+            className="w-full max-w-sm rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 space-y-4 text-xs shadow-2xl"
           >
-            <h3 className="text-sm font-bold text-white">Rename Media Asset</h3>
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Rename Media Asset</h3>
             <input
               type="text"
               required
               value={renameText}
               onChange={(e) => setRenameText(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-white"
+              className="w-full px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-white"
             />
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setRenamingItem(null)}
-                className="px-3.5 py-1.5 rounded-xl bg-slate-800 text-slate-300"
+                className="px-3.5 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
               >
                 Cancel
               </button>
@@ -496,39 +526,46 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
 
       {/* Preview Modal */}
       {previewItem && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs">
-          <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl overflow-hidden p-6 space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs">
+          <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl overflow-hidden p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-white truncate max-w-md">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate max-w-md">
                   {previewItem.name}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   {previewItem.mediaType} • {formatFileSize(previewItem.sizeBytes)}
                 </p>
               </div>
               <button
                 onClick={() => setPreviewItem(null)}
-                className="p-1 rounded-full text-slate-400 hover:text-white"
+                className="p-1 rounded-full text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="rounded-2xl overflow-hidden bg-black max-h-[60vh] flex items-center justify-center border border-slate-800">
+            <div className="rounded-2xl overflow-hidden bg-slate-100 dark:bg-black max-h-[60vh] flex items-center justify-center border border-slate-200 dark:border-slate-800 p-3">
               {previewItem.mediaType === 'video' ? (
-                <video src={previewItem.url} controls autoPlay className="max-h-[60vh] w-auto" />
+                <video src={previewItem.url} controls autoPlay className="max-h-[56vh] w-auto" />
+              ) : previewItem.mediaType === 'audio' ? (
+                <div className="w-full py-8 px-4 flex flex-col items-center gap-4">
+                  <div className="w-14 h-14 rounded-2xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center border border-indigo-500/20">
+                    <Music className="w-7 h-7" />
+                  </div>
+                  <audio src={previewItem.url} controls className="w-full max-w-md" />
+                </div>
               ) : (
                 <img
                   src={previewItem.url}
                   alt={previewItem.name}
-                  className="max-h-[60vh] w-auto object-contain"
+                  className="max-h-[56vh] w-auto object-contain"
                 />
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800">
-              {onNavigate && (
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+              {onNavigate && previewItem.mediaType !== 'audio' && (
                 <button
                   type="button"
                   onClick={() => handleUseInComposer(previewItem)}
@@ -542,7 +579,7 @@ export const MediaLibraryView: React.FC<MediaLibraryViewProps> = ({ onNavigate }
               <div className="flex items-center gap-2 ml-auto">
                 <button
                   onClick={() => copyUrl(previewItem.url)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold flex items-center gap-1.5"
+                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-white text-xs font-semibold flex items-center gap-1.5"
                 >
                   <Copy className="w-3.5 h-3.5" />
                   <span>Copy Link</span>

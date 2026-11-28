@@ -55,10 +55,10 @@ const CAPABILITY_CARDS: Array<{
   },
   {
     category: 'image_generation',
-    label: 'AI Image Generation',
-    example: 'Generate an image about machine learning',
+    label: 'ComfyUI Image Studio',
+    example: 'Generate an image about machine learning with ComfyUI',
     icon: ImageIcon,
-    color: 'text-pink-400 bg-pink-500/10 border-pink-500/20',
+    color: 'text-pink-600 dark:text-pink-400 bg-pink-500/10 border-pink-500/20',
   },
   {
     category: 'caption_generation',
@@ -93,7 +93,7 @@ const CAPABILITY_CARDS: Array<{
     label: 'Drafts & Approvals',
     example: 'Show my drafts',
     icon: FileText,
-    color: 'text-slate-300 bg-slate-500/10 border-slate-500/20',
+    color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20',
   },
   {
     category: 'media_search',
@@ -125,10 +125,10 @@ const CAPABILITY_CARDS: Array<{
   },
   {
     category: 'video_generation',
-    label: 'AI Video Studio',
-    example: 'Generate an AI video about futuristic neural networks',
+    label: 'Short Video Maker Studio',
+    example: 'Create a 9:16 Instagram Reel about futuristic neural networks',
     icon: Film,
-    color: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+    color: 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20',
   },
   {
     category: 'publishing',
@@ -163,7 +163,7 @@ const CAPABILITY_CARDS: Array<{
     label: 'System Settings',
     example: 'Open publishing rules and timezone settings',
     icon: Settings,
-    color: 'text-slate-300 bg-slate-500/10 border-slate-500/20',
+    color: 'text-slate-600 dark:text-slate-300 bg-slate-500/10 border-slate-500/20',
   },
 ];
 
@@ -268,8 +268,8 @@ export const CommandCentreView: React.FC<CommandCentreViewProps> = ({
               Click any workflow below to launch it immediately or type your own natural-language command above.
             </p>
           </div>
-          <span className="text-[11px] font-mono text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-lg border border-purple-500/20">
-            Powered by Gemini 4 Hydrogen Intent Router
+          <span className="text-[11px] font-mono text-purple-600 dark:text-purple-400 bg-purple-500/10 px-2.5 py-1 rounded-lg border border-purple-500/20">
+            Powered by Local Ollama 17-Intent Router
           </span>
         </div>
 

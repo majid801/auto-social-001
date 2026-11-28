@@ -6,7 +6,6 @@ import {
   Trash2,
   ChevronLeft,
   ChevronRight,
-  Image as ImageIcon,
   Upload,
   Save,
   Calendar,
@@ -27,8 +26,10 @@ import {
   fetchMediaList,
   publishPostViaPublora,
   triggerSchedulerTick,
+  ProvidersStatusResponse,
 } from '../../services/api';
 import { NavTab } from '../Sidebar';
+import { LocalProvidersPanel } from '../LocalProvidersPanel';
 
 interface CarouselCreatorViewProps {
   onNavigate: (tab: NavTab) => void;
@@ -37,12 +38,13 @@ interface CarouselCreatorViewProps {
 }
 
 export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
-  onNavigate,
   isPubloraConnected,
   instagramAccount,
 }) => {
   const { user } = useAuth();
 
+  const [providerStatus, setProviderStatus] = useState<ProvidersStatusResponse | null>(null);
+  const [selectedCheckpoint, setSelectedCheckpoint] = useState<string>('');
   const [topic, setTopic] = useState<string>('');
   const [tone, setTone] = useState<string>('Educational, Punchy & Visual');
   const [language, setLanguage] = useState<string>('English');
@@ -57,13 +59,13 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
       slideNumber: 1,
       headline: 'Slide 1: Scroll-Stopping Hook',
       bodyText: 'Grab attention with a bold question or surprising fact.',
-      visualPrompt: 'Bold minimalist purple tech gradient slide cover with crisp typography',
+      visualPrompt: 'Bold minimalist editorial slide cover with crisp lighting',
     },
     {
       slideNumber: 2,
       headline: 'Slide 2: Core Value Point #1',
       bodyText: 'Explain the first actionable insight concisely.',
-      visualPrompt: 'Clean dark editorial infographic card illustrating step one',
+      visualPrompt: 'Clean minimalist infographic desk workspace photography',
     },
   ]);
 
@@ -92,10 +94,17 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
           }
         }
       } catch {
-        // ignore parse errors
+        // ignore
       }
     }
   }, []);
+
+  useEffect(() => {
+    const ckpts = providerStatus?.comfyui?.checkpoints || [];
+    if (ckpts.length > 0 && (!selectedCheckpoint || !ckpts.includes(selectedCheckpoint))) {
+      setSelectedCheckpoint(providerStatus?.comfyui?.defaultCheckpoint || ckpts[0]);
+    }
+  }, [providerStatus]);
 
   const loadLibrary = async () => {
     try {
@@ -123,7 +132,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
       });
 
       if (!res.success || !res.data) {
-        setFeedback({ type: 'error', message: res.error || 'Failed to generate carousel deck.' });
+        setFeedback({ type: 'error', message: res.error || 'Failed to generate carousel deck via Ollama.' });
         return;
       }
 
@@ -147,7 +156,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
 
       setFeedback({
         type: 'success',
-        message: 'Carousel slides & caption generated via Gemini! Attach or generate slide images below.',
+        message: 'Carousel slides & caption generated via local Ollama! Generate with ComfyUI or upload slide visuals below.',
       });
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'Carousel generation error.' });
@@ -164,9 +173,10 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
 
     try {
       const res = await generateAIImage({
-        prompt: `${slide.visualPrompt || slide.headline}. Instagram carousel slide graphic, clean layout, bold typography focus.`,
-        aspectRatio: '3:4',
+        prompt: `${slide.visualPrompt || slide.headline}. Instagram carousel slide photography, clean composition.`,
+        aspectRatio: '4:5',
         style: 'Modern Editorial Instagram Carousel',
+        checkpoint: selectedCheckpoint || undefined,
       });
       if (res.success && res.imageUrl) {
         setSlides((prev) =>
@@ -176,7 +186,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
       } else {
         setFeedback({
           type: 'error',
-          message: res.error || 'Image generation model unavailable for this slide. Upload or pick from Media Library.',
+          message: res.error || 'ComfyUI CPU image generation unavailable. Upload or pick from Media Library.',
         });
       }
     } catch (err: any) {
@@ -352,6 +362,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
   };
 
   const currentSlide = slides[activeSlideIdx] || slides[0];
+  const checkpoints = providerStatus?.comfyui?.checkpoints || [];
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in pb-12">
@@ -359,7 +370,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
       <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-fuchsia-500/10 text-fuchsia-400 flex items-center justify-center border border-fuchsia-500/20">
+            <div className="w-11 h-11 rounded-2xl bg-fuchsia-50 dark:bg-fuchsia-500/10 text-fuchsia-600 dark:text-fuchsia-400 flex items-center justify-center border border-fuchsia-200 dark:border-fuchsia-500/20">
               <Layers className="w-5 h-5" />
             </div>
             <div>
@@ -367,12 +378,12 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 Instagram Carousel Creator (2–10 Slides)
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Generate educational multi-slide decks with Gemini, attach slide visuals, and publish to Instagram.
+                Generate educational multi-slide decks with local Ollama, create 4:5 visuals with ComfyUI CPU, and publish to Instagram.
               </p>
             </div>
           </div>
 
-          <span className="text-xs px-3 py-1 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 font-semibold self-start">
+          <span className="text-xs px-3 py-1 rounded-full bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20 font-semibold self-start">
             {attachedMediaUrls.length} / {slides.length} Slide Images Ready
           </span>
         </div>
@@ -411,17 +422,19 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
             className="sm:col-span-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isGenerating ? 'animate-spin' : ''}`} />
-            <span>{isGenerating ? 'Generating...' : 'AI Generate'}</span>
+            <span>{isGenerating ? 'Generating...' : 'Ollama Generate'}</span>
           </button>
         </form>
       </div>
+
+      <LocalProvidersPanel compact onStatusChange={setProviderStatus} />
 
       {feedback && (
         <div
           className={`p-4 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300'
+              : 'bg-rose-50 dark:bg-rose-500/10 border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -438,7 +451,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
         {/* Slide List + Active Slide Editor (7 cols) */}
         <div className="lg:col-span-7 space-y-4">
           <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
                 {slides.map((s, idx) => (
                   <button
@@ -448,7 +461,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold shrink-0 flex items-center gap-1.5 transition ${
                       activeSlideIdx === idx
                         ? 'bg-purple-600 text-white'
-                        : 'bg-slate-100 dark:bg-slate-950 text-slate-500 hover:text-white border border-slate-200 dark:border-slate-800'
+                        : 'bg-slate-100 dark:bg-slate-950 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800'
                     }`}
                   >
                     <span>Slide {idx + 1}</span>
@@ -460,7 +473,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 type="button"
                 onClick={addSlide}
                 disabled={slides.length >= 10}
-                className="px-2.5 py-1.5 rounded-lg bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-semibold flex items-center gap-1 shrink-0 disabled:opacity-40"
+                className="px-2.5 py-1.5 rounded-lg bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20 text-xs font-semibold flex items-center gap-1 shrink-0 disabled:opacity-40"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Add Slide</span>
@@ -470,14 +483,14 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
             {currentSlide && (
               <div className="space-y-3 pt-2 border-t border-slate-200 dark:border-slate-800">
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
+                  <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
                     Editing Slide {activeSlideIdx + 1} of {slides.length}
                   </span>
                   {slides.length > 2 && (
                     <button
                       type="button"
                       onClick={() => removeSlide(activeSlideIdx)}
-                      className="text-xs text-rose-400 hover:underline flex items-center gap-1"
+                      className="text-xs text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Remove Slide</span>
@@ -486,7 +499,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Slide Headline
                   </label>
                   <input
@@ -502,7 +515,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
                     Slide Copy / Value Text
                   </label>
                   <textarea
@@ -518,8 +531,8 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-[11px] font-semibold text-slate-400 mb-1">
-                    Visual Art Prompt (for AI Slide Image)
+                  <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-400 mb-1">
+                    Visual Art Prompt (for ComfyUI Slide Image)
                   </label>
                   <input
                     type="text"
@@ -536,15 +549,35 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <select
+                    value={selectedCheckpoint}
+                    onChange={(e) => setSelectedCheckpoint(e.target.value)}
+                    className="px-2.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-900 dark:text-white max-w-[200px]"
+                  >
+                    {checkpoints.length > 0 ? (
+                      checkpoints.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="">ComfyUI Default Checkpoint</option>
+                    )}
+                  </select>
+
                   <button
                     type="button"
                     onClick={() => handleGenerateSlideImage(activeSlideIdx)}
                     disabled={generatingSlideIdx === activeSlideIdx}
                     className="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50"
                   >
-                    <Sparkles className={`w-3.5 h-3.5 ${generatingSlideIdx === activeSlideIdx ? 'animate-spin' : ''}`} />
+                    <Sparkles
+                      className={`w-3.5 h-3.5 ${generatingSlideIdx === activeSlideIdx ? 'animate-spin' : ''}`}
+                    />
                     <span>
-                      {generatingSlideIdx === activeSlideIdx ? 'Generating Slide Art...' : 'Generate AI Slide Image'}
+                      {generatingSlideIdx === activeSlideIdx
+                        ? 'Rendering Slide Art...'
+                        : 'Generate 4:5 Slide Image'}
                     </span>
                   </button>
 
@@ -571,7 +604,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
 
                 {showLibraryPicker && (
                   <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2">
-                    <p className="text-[11px] font-semibold text-slate-400">
+                    <p className="text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                       Click an image to assign it to Slide {activeSlideIdx + 1}:
                     </p>
                     {libraryImages.length === 0 ? (
@@ -590,7 +623,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                               );
                               setShowLibraryPicker(false);
                             }}
-                            className="aspect-square rounded-lg overflow-hidden border border-slate-700 hover:border-purple-500 transition"
+                            className="aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-purple-500 transition"
                           >
                             <img src={img.url} alt={img.filename} className="w-full h-full object-cover" />
                           </button>
@@ -605,7 +638,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
 
           {/* Carousel Caption & Hashtags */}
           <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-            <label className="block text-xs font-bold uppercase tracking-wider text-purple-400">
+            <label className="block text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
               Carousel Caption & Hashtags
             </label>
             <textarea
@@ -620,7 +653,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
               value={hashtags}
               onChange={(e) => setHashtags(e.target.value)}
               placeholder="#python #coding #instagram..."
-              className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-indigo-400"
+              className="w-full px-3.5 py-2 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-indigo-700 dark:text-indigo-400"
             />
           </div>
         </div>
@@ -629,15 +662,15 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
         <div className="lg:col-span-5 space-y-4">
           <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-purple-400">
+              <span className="text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
                 Interactive Slide Preview
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
                 {activeSlideIdx + 1} / {slides.length}
               </span>
             </div>
 
-            <div className="relative aspect-4/5 rounded-2xl overflow-hidden bg-slate-950 border border-slate-800 flex flex-col justify-between">
+            <div className="relative aspect-4/5 rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 dark:border-slate-800 flex flex-col justify-between">
               {currentSlide?.imageUrl ? (
                 <img
                   src={currentSlide.imageUrl}
@@ -696,7 +729,7 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
                   type="button"
                   onClick={() => handleSaveCarousel('awaiting_approval')}
                   disabled={isSaving}
-                  className="py-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 text-xs font-semibold"
+                  className="py-2 rounded-xl bg-purple-50 dark:bg-purple-500/10 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-500/20 text-xs font-semibold"
                 >
                   Send to Review
                 </button>
@@ -728,15 +761,15 @@ export const CarouselCreatorView: React.FC<CarouselCreatorViewProps> = ({
               </button>
 
               {confirmPublish ? (
-                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
-                  <p className="font-semibold text-amber-300">
+                <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 space-y-2 text-xs">
+                  <p className="font-semibold text-amber-800 dark:text-amber-300">
                     Confirm live Instagram Carousel publish to @{instagramAccount?.username || 'account'}?
                   </p>
                   <div className="flex gap-2">
                     <button
                       type="button"
                       onClick={() => setConfirmPublish(false)}
-                      className="flex-1 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold"
+                      className="flex-1 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-300 font-semibold"
                     >
                       Cancel
                     </button>

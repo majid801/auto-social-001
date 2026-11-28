@@ -130,8 +130,8 @@ export const InstagramAccountsView: React.FC<InstagramAccountsViewProps> = ({
           {testResult && (
             <div className={`p-4 rounded-xl border text-xs ${
               testResult.success !== false
-                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+                ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+                : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
             }`}>
               <p className="font-semibold mb-1">
                 {testResult.success !== false ? 'API Connection Verified Successfully' : 'Connection Test Reported Error'}

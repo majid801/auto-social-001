@@ -85,10 +85,11 @@ export interface MediaItem {
   userId: string;
   name: string;
   url: string;
-  mediaType: 'image' | 'video';
+  mediaType: 'image' | 'video' | 'audio';
   sizeBytes?: number;
   dimensions?: string;
   source: 'uploaded' | 'ai_generated';
+  model?: string;
   createdAt: string;
 }
 

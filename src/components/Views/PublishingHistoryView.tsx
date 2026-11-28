@@ -269,8 +269,8 @@ export const PublishingHistoryView: React.FC<PublishingHistoryViewProps> = ({
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center justify-between gap-3 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-400'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-400'
           }`}
         >
           <div className="flex items-center gap-2">
@@ -360,7 +360,7 @@ export const PublishingHistoryView: React.FC<PublishingHistoryViewProps> = ({
 
                   <button
                     onClick={() => setPreviewPost(post)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                    className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition"
                     title="Preview Post"
                   >
                     <Eye className="w-4 h-4" />
@@ -381,7 +381,7 @@ export const PublishingHistoryView: React.FC<PublishingHistoryViewProps> = ({
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => setConfirmRetryId(null)}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px]"
+                        className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[11px] font-semibold"
                       >
                         Cancel
                       </button>

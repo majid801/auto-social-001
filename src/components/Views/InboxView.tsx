@@ -61,7 +61,7 @@ export const InboxView: React.FC = () => {
               Instagram Inbox & Comment Hub
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Direct message workflows and Gemini AI comment reply assistant.
+              Direct message workflows and local Ollama AI comment reply assistant.
             </p>
           </div>
         </div>

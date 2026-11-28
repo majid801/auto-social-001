@@ -13,6 +13,7 @@ import {
   Check,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { LocalProvidersPanel } from '../LocalProvidersPanel';
 
 interface SettingsViewProps {
   isPubloraConnected: boolean;
@@ -97,8 +98,8 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           <span
             className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
               isPubloraConnected
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20'
+                : 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-500/20'
             }`}
           >
             {isPubloraConnected ? 'Configured & Active' : 'Setup Required'}
@@ -142,6 +143,9 @@ export const SettingsView: React.FC<SettingsViewProps> = ({
           </a>
         </div>
       </div>
+
+      {/* Local Open-Source Providers (Ollama, ComfyUI CPU, FFmpeg Short Video Maker) */}
+      <LocalProvidersPanel defaultExpanded />
 
       {/* Approved Automatic Publishing Master Switch (Part 10 Requirement) */}
       <form onSubmit={handleSaveSettings} className="space-y-6">

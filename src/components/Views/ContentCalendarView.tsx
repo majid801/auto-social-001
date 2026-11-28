@@ -272,7 +272,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                 className={`px-2.5 py-1 rounded-lg font-medium capitalize transition ${
                   viewMode === mode
                     ? 'bg-purple-600 text-white'
-                    : 'text-slate-400 hover:text-white'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {mode}
@@ -315,8 +315,8 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
         <div
           className={`p-3.5 rounded-xl border text-xs flex items-center gap-2 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -384,7 +384,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                       {dayNumber}
                     </span>
                     {dayPosts.length > 0 && (
-                      <span className="text-[10px] px-1.5 rounded-full bg-purple-500/20 text-purple-300 font-semibold">
+                      <span className="text-[10px] px-1.5 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 font-semibold">
                         {dayPosts.length}
                       </span>
                     )}
@@ -506,7 +506,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => setActivePreviewPost(post)}
-                      className="p-2 rounded-lg bg-slate-800 text-slate-300 hover:text-white"
+                      className="p-2 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
                     >
                       <Eye className="w-4 h-4" />
                     </button>
@@ -568,14 +568,14 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                     </span>
                     <button
                       onClick={() => openEditModal(post)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                      className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                       title="Edit Schedule"
                     >
                       <Edit3 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => setActivePreviewPost(post)}
-                      className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+                      className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800"
                       title="Preview Post"
                     >
                       <Eye className="w-4 h-4" />
@@ -585,7 +585,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                         <div className="flex items-center gap-1">
                           <button
                             onClick={() => setConfirmDeleteId(null)}
-                            className="px-2 py-1 rounded bg-slate-800 text-slate-300 text-[10px]"
+                            className="px-2 py-1 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-[10px] font-semibold"
                           >
                             Keep
                           </button>
@@ -683,7 +683,7 @@ export const ContentCalendarView: React.FC<ContentCalendarViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingPost(null)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
+                  className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
                 >
                   Cancel
                 </button>

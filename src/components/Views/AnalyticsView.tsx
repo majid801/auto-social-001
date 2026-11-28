@@ -124,7 +124,7 @@ export const AnalyticsView: React.FC = () => {
               key={tab.id}
               onClick={() => setDateRange(tab.id as any)}
               className={`px-3 py-1.5 rounded-lg font-semibold transition ${
-                dateRange === tab.id ? 'bg-purple-600 text-white' : 'text-slate-400 hover:text-white'
+                dateRange === tab.id ? 'bg-purple-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {tab.label}
@@ -192,7 +192,7 @@ export const AnalyticsView: React.FC = () => {
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={formatChartData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
                 <XAxis dataKey="name" stroke="#94a3b8" fontSize={12} />
                 <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
                 <Tooltip
@@ -201,6 +201,7 @@ export const AnalyticsView: React.FC = () => {
                     borderColor: '#334155',
                     borderRadius: '12px',
                     fontSize: '12px',
+                    color: '#f8fafc',
                   }}
                 />
                 <Bar dataKey="count" fill="#9333ea" radius={[8, 8, 0, 0]} />
@@ -222,7 +223,7 @@ export const AnalyticsView: React.FC = () => {
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={velocityChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.22)" />
                   <XAxis dataKey="date" stroke="#94a3b8" fontSize={12} />
                   <YAxis stroke="#94a3b8" fontSize={12} allowDecimals={false} />
                   <Tooltip
@@ -231,6 +232,7 @@ export const AnalyticsView: React.FC = () => {
                       borderColor: '#334155',
                       borderRadius: '12px',
                       fontSize: '12px',
+                      color: '#f8fafc',
                     }}
                   />
                   <Area

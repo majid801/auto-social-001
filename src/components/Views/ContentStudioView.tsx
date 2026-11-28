@@ -31,6 +31,8 @@ import {
   uploadMedia,
   fetchMediaList,
   triggerSchedulerTick,
+  generateAIImage,
+  fetchProvidersStatus,
 } from '../../services/api';
 import { PostPreviewModal } from '../PostPreviewModal';
 import { NavTab } from '../Sidebar';
@@ -121,6 +123,10 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
   const [copiedHashtags, setCopiedHashtags] = useState<boolean>(false);
   const [isSaving, setIsSaving] = useState<boolean>(false);
   const [isPublishing, setIsPublishing] = useState<boolean>(false);
+  const [isGeneratingVisual, setIsGeneratingVisual] = useState<boolean>(false);
+  const [comfyCheckpoints, setComfyCheckpoints] = useState<string[]>([]);
+  const [selectedCheckpoint, setSelectedCheckpoint] = useState<string>('');
+  const [visualGenError, setVisualGenError] = useState<string | null>(null);
   const [confirmPublish, setConfirmPublish] = useState<boolean>(false);
   const [saveSuccessMessage, setSaveSuccessMessage] = useState<string | null>(null);
   const [publishFeedback, setPublishFeedback] = useState<any>(null);
@@ -132,6 +138,13 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
 
   useEffect(() => {
     loadMediaLibrary();
+    fetchProvidersStatus()
+      .then((st) => {
+        const list = st?.comfyui?.checkpoints || [];
+        setComfyCheckpoints(list);
+        if (list.length > 0) setSelectedCheckpoint(st.comfyui.defaultCheckpoint || list[0]);
+      })
+      .catch(() => {});
 
     const rawCtx = sessionStorage.getItem('autosocial_command_context');
     if (rawCtx) {
@@ -233,7 +246,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
       if (!response.success || !response.data) {
         setApiError(
           response.error ||
-            'Gemini AI did not return a valid content package. Check GEMINI_API_KEY configuration.'
+            'Local Ollama did not return a valid content package. Verify Ollama is running on 127.0.0.1:11434.'
         );
         return;
       }
@@ -510,7 +523,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
                 AI Instagram Content Studio
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Generate captions, hashtags, 20 content ideas, 7-day calendars, Reels scripts, Carousels, Stories & marketing copy via Gemini.
+                Generate captions, hashtags, 20 content ideas, 7-day calendars, Reels scripts, Carousels, Stories & marketing copy via local Ollama.
               </p>
             </div>
             {hasResult && (
@@ -677,7 +690,7 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
               {isGenerating ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Generating with Gemini...</span>
+                  <span>Generating with Ollama...</span>
                 </>
               ) : (
                 <>
@@ -692,10 +705,10 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
 
       {/* Real API Error Feedback Banner */}
       {apiError && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-start gap-2.5">
+        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-800 dark:text-rose-300 text-xs flex items-start gap-2.5">
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Gemini AI Generation Error</p>
+            <p className="font-bold">Local Ollama Generation Notice</p>
             <p className="mt-0.5">{apiError}</p>
           </div>
         </div>
@@ -1117,14 +1130,108 @@ export const ContentStudioView: React.FC<ContentStudioViewProps> = ({
                 </div>
               )}
 
-              <button
-                type="button"
-                onClick={() => onNavigate('image-generator')}
-                className="w-full py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-                <span>Open AI Image Generator</span>
-              </button>
+              <div className="pt-2 border-t border-slate-200 dark:border-slate-800 space-y-2">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-slate-600 dark:text-slate-400">ComfyUI Checkpoint</span>
+                  <select
+                    value={selectedCheckpoint}
+                    onChange={(e) => setSelectedCheckpoint(e.target.value)}
+                    className="px-2 py-1 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 text-[11px] max-w-[160px]"
+                  >
+                    {comfyCheckpoints.length > 0 ? (
+                      comfyCheckpoints.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))
+                    ) : (
+                      <option value="">Auto-detect default</option>
+                    )}
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={isGeneratingVisual}
+                  onClick={async () => {
+                    const targetPrompt = `${topic || generatedTitle || 'Instagram aesthetic visual'}. ${visualStyle}`.trim();
+                    setIsGeneratingVisual(true);
+                    setVisualGenError(null);
+                    try {
+                      const ratio =
+                        studioFormat === 'story' || studioFormat === 'reel'
+                          ? '9:16'
+                          : studioFormat === 'carousel'
+                          ? '4:5'
+                          : '1:1';
+                      const res = await generateAIImage({
+                        prompt: targetPrompt,
+                        aspectRatio: ratio,
+                        style: visualStyle,
+                        checkpoint: selectedCheckpoint || undefined,
+                      });
+                      if (res.success && res.imageUrl) {
+                        setMediaUrl(res.imageUrl);
+                        setMediaType('image');
+                        loadMediaLibrary();
+                      } else {
+                        setVisualGenError(res.error || 'Local ComfyUI CPU server unavailable. Start ComfyUI or upload media.');
+                      }
+                    } catch (err: any) {
+                      setVisualGenError(err?.message || 'Image generation failed.');
+                    } finally {
+                      setIsGeneratingVisual(false);
+                    }
+                  }}
+                  className="w-full py-2 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-50"
+                >
+                  <Sparkles className={`w-3.5 h-3.5 ${isGeneratingVisual ? 'animate-spin' : ''}`} />
+                  <span>
+                    {isGeneratingVisual ? 'Rendering via ComfyUI...' : 'Generate Image with ComfyUI CPU'}
+                  </span>
+                </button>
+
+                {visualGenError && (
+                  <p className="text-[11px] text-amber-700 dark:text-amber-400 leading-snug">{visualGenError}</p>
+                )}
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.setItem(
+                        'autosocial_command_context',
+                        JSON.stringify({
+                          topic: topic || generatedTitle,
+                          visualStyle,
+                          aspectRatio: studioFormat === 'story' ? '9:16' : studioFormat === 'carousel' ? '4:5' : '1:1',
+                          timestamp: Date.now(),
+                        })
+                      );
+                      onNavigate('image-generator');
+                    }}
+                    className="py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-semibold"
+                  >
+                    ComfyUI Studio
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      sessionStorage.setItem(
+                        'autosocial_command_context',
+                        JSON.stringify({
+                          topic: topic || generatedTitle,
+                          timestamp: Date.now(),
+                        })
+                      );
+                      onNavigate('video-reels');
+                    }}
+                    className="py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-semibold"
+                  >
+                    Short Video Maker
+                  </button>
+                </div>
+              </div>
             </div>
 
             <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">

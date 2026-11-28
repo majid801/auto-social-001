@@ -21,6 +21,7 @@ import { collection, query, where, getDocs } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { Post } from '../../types';
 import { UniversalCommandBar } from '../UniversalCommandBar';
+import { LocalProvidersPanel } from '../LocalProvidersPanel';
 import { NavTab } from '../Sidebar';
 
 interface DashboardViewProps {
@@ -94,10 +95,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="space-y-6 max-w-7xl mx-auto animate-fade-in pb-12">
       {/* Top Banner: Publora Instagram Connection Status */}
       <div
-        className={`p-5 rounded-2xl border transition-all ${
+        className={`p-5 rounded-2xl border transition-all shadow-xs ${
           isPubloraConnected
-            ? 'bg-gradient-to-r from-emerald-950/30 via-slate-900 to-slate-900 border-emerald-500/30 shadow-lg shadow-emerald-950/20'
-            : 'bg-gradient-to-r from-amber-950/30 via-slate-900 to-slate-900 border-amber-500/30 shadow-lg shadow-amber-950/20'
+            ? 'bg-white dark:bg-slate-900 border-emerald-200 dark:border-emerald-500/30'
+            : 'bg-white dark:bg-slate-900 border-amber-200 dark:border-amber-500/30'
         }`}
       >
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -105,15 +106,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <div
               className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
                 isPubloraConnected
-                  ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-                  : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/40'
+                  : 'bg-amber-50 dark:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-200 dark:border-amber-500/40'
               }`}
             >
               <Instagram className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="font-bold text-white text-base">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-bold text-slate-900 dark:text-white text-base">
                   {isPubloraConnected
                     ? 'Instagram Publishing Active'
                     : 'Publora Instagram Connection Required'}
@@ -121,14 +122,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                 <span
                   className={`px-2 py-0.5 rounded-full text-[11px] font-semibold border ${
                     isPubloraConnected
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                      ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-500/30'
+                      : 'bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-500/30'
                   }`}
                 >
                   {isPubloraConnected ? 'Connected via Publora' : 'API Key Setup'}
                 </span>
               </div>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
                 {isPubloraConnected && instagramAccount
                   ? `Authenticated as @${instagramAccount.username || instagramAccount.name || 'Instagram User'} (${instagramAccount.platformId || 'Instagram'}) • Verified with Publora v1 API`
                   : 'Configure PUBLORA_API_KEY in AI Studio Secrets to sync your connected Instagram account & enable automated publishing.'}
@@ -140,7 +141,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             <button
               onClick={onRefreshPublora}
               disabled={isRefreshingPublora}
-              className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition disabled:opacity-50"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingPublora ? 'animate-spin' : ''}`} />
               <span>Verify</span>
@@ -163,8 +164,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         isPubloraConnected={isPubloraConnected}
       />
 
+      {/* Local Open-Source Engines Live Health */}
+      <LocalProvidersPanel compact />
+
       {loadError && (
-        <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center gap-2">
+        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{loadError}</span>
         </div>
@@ -344,14 +348,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => onNavigate('image-generator')}
               className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-pink-500/50 cursor-pointer transition shadow-xs group"
             >
-              <div className="w-8 h-8 rounded-lg bg-pink-500/10 text-pink-400 flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
+              <div className="w-8 h-8 rounded-lg bg-pink-500/10 text-pink-600 dark:text-pink-400 flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
                 <Sparkles className="w-4 h-4" />
               </div>
               <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                AI Image Generator
+                ComfyUI Image Studio
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                Standard & HD visual variations
+                Local CPU visuals & edits
               </p>
             </div>
 
@@ -359,14 +363,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               onClick={() => onNavigate('video-reels')}
               className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-500/50 cursor-pointer transition shadow-xs group"
             >
-              <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
+              <div className="w-8 h-8 rounded-lg bg-purple-500/10 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-2.5 group-hover:scale-105 transition">
                 <TrendingUp className="w-4 h-4" />
               </div>
               <h4 className="text-xs font-bold text-slate-900 dark:text-white">
-                Reels & Video Studio
+                Reels & Short Video Maker
               </h4>
               <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-                AI video generation & storyboards
+                FFmpeg MP4 reels & storyboards
               </p>
             </div>
 

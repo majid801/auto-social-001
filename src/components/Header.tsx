@@ -28,15 +28,15 @@ const TAB_TITLES: Record<NavTab, { title: string; subtitle: string }> = {
   },
   'content-studio': {
     title: 'AI Content Studio',
-    subtitle: 'Generate captions, hashtags, hooks, scripts, ideas & calendars with Gemini',
+    subtitle: 'Generate captions, hashtags, hooks, scripts, ideas & calendars with local Ollama',
   },
   'image-generator': {
-    title: 'AI Image Generator',
-    subtitle: 'Create Instagram feed graphics, carousel visuals, and covers',
+    title: 'Image Generator (ComfyUI)',
+    subtitle: 'Create & edit Instagram feed graphics, carousel visuals & covers on local ComfyUI CPU',
   },
   'video-reels': {
     title: 'Reels & Video Studio',
-    subtitle: 'AI video generation, scene-by-scene scripts, voiceovers & retention hooks',
+    subtitle: 'Short Video Maker MP4 reels (FFmpeg scenes, motion, captions, audio) & Ollama storyboards',
   },
   'carousel-creator': {
     title: 'Carousel Creator',

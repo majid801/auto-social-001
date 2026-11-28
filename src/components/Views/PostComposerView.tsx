@@ -118,7 +118,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
   const handleAIFill = async () => {
     const promptTopic = (topic || title).trim();
     if (!promptTopic) {
-      setFeedback({ type: 'error', message: 'Enter a topic or post title first for Gemini AI.' });
+      setFeedback({ type: 'error', message: 'Enter a topic or post title first for local Ollama AI.' });
       return;
     }
 
@@ -143,7 +143,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
       setCaption(d.caption || '');
       setHashtags(d.hashtags || '');
       setCta(d.cta || '');
-      setFeedback({ type: 'success', message: 'Post copy & hashtags generated with Gemini!' });
+      setFeedback({ type: 'success', message: 'Post copy & hashtags generated with local Ollama!' });
     } catch (err: any) {
       setFeedback({ type: 'error', message: err?.message || 'AI error' });
     } finally {
@@ -370,7 +370,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
               type="button"
               onClick={() => setFormat(f)}
               className={`px-3 py-1.5 rounded-lg font-semibold capitalize transition ${
-                format === f ? 'bg-purple-600 text-white' : 'text-slate-500 hover:text-white'
+                format === f ? 'bg-purple-600 text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               {f}
@@ -383,8 +383,8 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
         <div
           className={`p-4 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -421,7 +421,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
               ) : (
                 <Sparkles className="w-3.5 h-3.5" />
               )}
-              <span>{isGenerating ? 'Writing...' : 'Write with Gemini'}</span>
+              <span>{isGenerating ? 'Writing...' : 'Write with Ollama'}</span>
             </button>
           </div>
 
@@ -547,7 +547,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
             </div>
 
             {showLibrary && (
-              <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-slate-950 border border-slate-800 max-h-40 overflow-y-auto">
+              <div className="grid grid-cols-4 gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 max-h-40 overflow-y-auto">
                 {libraryItems.map((item) => (
                   <button
                     key={item.url}
@@ -563,7 +563,7 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
                       }
                       setShowLibrary(false);
                     }}
-                    className="aspect-square rounded-lg overflow-hidden border border-slate-700 hover:border-purple-500"
+                    className="aspect-square rounded-lg overflow-hidden border border-slate-200 dark:border-slate-700 hover:border-purple-500"
                   >
                     {item.mediaType === 'video' ? (
                       <video src={item.url} className="w-full h-full object-cover" />
@@ -636,14 +636,14 @@ export const PostComposerView: React.FC<PostComposerViewProps> = ({
 
             {confirmPublish ? (
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
-                <p className="font-semibold text-amber-300">
+                <p className="font-semibold text-amber-700 dark:text-amber-300">
                   Explicit Approval: Publish live to Instagram @{instagramAccount?.username || 'account'} now?
                 </p>
                 <div className="flex gap-2">
                   <button
                     type="button"
                     onClick={() => setConfirmPublish(false)}
-                    className="flex-1 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold"
+                    className="flex-1 py-1.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
                   >
                     Cancel
                   </button>

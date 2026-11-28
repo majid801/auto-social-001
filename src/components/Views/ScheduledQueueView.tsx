@@ -221,8 +221,8 @@ export const ScheduledQueueView: React.FC<ScheduledQueueViewProps> = ({
         <div
           className={`p-4 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -301,7 +301,7 @@ export const ScheduledQueueView: React.FC<ScheduledQueueViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setPreviewPost(post)}
-                  className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-white"
+                  className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                   title="Preview"
                 >
                   <Eye className="w-4 h-4" />
@@ -320,7 +320,7 @@ export const ScheduledQueueView: React.FC<ScheduledQueueViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmPublishId(null)}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
+                      className="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
                     >
                       Cancel
                     </button>
@@ -348,7 +348,7 @@ export const ScheduledQueueView: React.FC<ScheduledQueueViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setConfirmCancelId(null)}
-                      className="px-2.5 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs"
+                      className="px-2.5 py-2 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
                     >
                       Keep
                     </button>
@@ -401,7 +401,7 @@ export const ScheduledQueueView: React.FC<ScheduledQueueViewProps> = ({
               <button
                 type="button"
                 onClick={() => setRescheduleTarget(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-semibold"
               >
                 Cancel
               </button>

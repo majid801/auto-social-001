@@ -75,6 +75,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
+        try {
+          const idToken = await currentUser.getIdToken();
+          await fetch('/api/auth/session', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${idToken}`,
+            },
+            credentials: 'include',
+          });
+        } catch {
+          // non-blocking
+        }
+
         const userDocRef = doc(db, 'users', currentUser.uid);
         try {
           const docSnap = await getDoc(userDocRef);
@@ -105,6 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
       } else {
         setUserProfile(null);
+        fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
       }
       setLoading(false);
     });
@@ -131,6 +146,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const logout = async () => {
     try {
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
       await fbSignOut(auth);
     } catch (err) {
       console.error('Logout error:', err);

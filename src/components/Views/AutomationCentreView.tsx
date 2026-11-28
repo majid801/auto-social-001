@@ -405,8 +405,8 @@ export const AutomationCentreView: React.FC = () => {
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-1.5 text-xs">
-            <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-            <span className="font-semibold text-emerald-500">Server Cron Synced</span>
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <span className="font-semibold text-emerald-600 dark:text-emerald-500">Server Cron Synced</span>
           </div>
           <button
             type="button"
@@ -423,8 +423,8 @@ export const AutomationCentreView: React.FC = () => {
         <div
           className={`p-4 rounded-xl border text-xs flex items-center gap-2.5 ${
             feedback.type === 'success'
-              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-              : 'bg-rose-500/10 border-rose-500/30 text-rose-300'
+              ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-700 dark:text-emerald-300'
+              : 'bg-rose-500/10 border-rose-500/30 text-rose-700 dark:text-rose-300'
           }`}
         >
           {feedback.type === 'success' ? (
@@ -465,7 +465,7 @@ export const AutomationCentreView: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => openEditModal(rule)}
-                    className="p-1 text-slate-400 hover:text-white"
+                    className="p-1 text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
                     title="Edit Rule"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -667,7 +667,7 @@ export const AutomationCentreView: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="px-4 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold"
+                className="px-4 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold"
               >
                 Cancel
               </button>

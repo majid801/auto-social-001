@@ -200,7 +200,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
           setHistoryRuns((prev) => [{ id: docRef.id, ...runPayload }, ...prev]);
         }
       } else {
-        setErrorMsg(res.error || 'Gemini could not execute this skill. Check API quota or input.');
+        setErrorMsg(res.error || 'Local Ollama could not execute this skill. Check that Ollama is running and retry.');
       }
     } catch (err: any) {
       setErrorMsg(`Skill run failed: ${err.message}`);
@@ -277,7 +277,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
               Instagram Agent Skills Hub (13 Tools)
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-              Specialized Instagram AI workflows powered by Gemini 4 Hydrogen.
+              Specialized Instagram AI workflows powered by local Ollama.
             </p>
           </div>
         </div>
@@ -286,7 +286,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
           href="https://github.com/Jakeschincariol/instagram-agent-skill"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-xs text-slate-400 hover:text-white flex items-center gap-1 font-mono"
+          className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1 font-mono"
         >
           <span>MIT License</span>
           <ExternalLink className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
                   className={`px-2.5 py-1 rounded-lg font-medium transition ${
                     activeCategory === cat
                       ? 'bg-purple-600 text-white'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   {cat}
@@ -376,7 +376,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
             </div>
 
             {errorMsg && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-400 text-xs flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4 shrink-0" />
                   <span>{errorMsg}</span>
@@ -388,7 +388,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
             )}
 
             {savedSuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs flex items-center justify-between gap-2">
+              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 text-xs flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
                   <span>Saved workflow output to your Instagram Drafts pipeline.</span>
@@ -486,7 +486,7 @@ export const SkillsCentreView: React.FC<SkillsCentreViewProps> = ({ onNavigate }
                       setSkillInput(run.inputParams);
                       setSkillOutput(run.resultOutput);
                     }}
-                    className="py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-800/30 px-2 rounded-lg transition"
+                    className="py-2.5 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-100 dark:hover:bg-slate-800/30 px-2 rounded-lg transition"
                   >
                     <div className="min-w-0">
                       <span className="font-semibold text-slate-900 dark:text-white mr-2">

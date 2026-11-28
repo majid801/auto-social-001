@@ -1,6 +1,6 @@
 {
   "name": "AutoSocial AI",
-  "description": "Professional Instagram-Only AI Social Media Automation & Publishing Platform",
+  "description": "Instagram Automation & Publishing Studio powered by local open-source engines (Ollama, ComfyUI CPU, FFmpeg Short Video Maker) and Publora.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }
