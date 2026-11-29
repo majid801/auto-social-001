@@ -43,6 +43,7 @@ dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const projectRoot = process.env.NODE_ENV === 'production' ? path.resolve(__dirname, '..') : __dirname;
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -52,13 +53,13 @@ app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Ensure upload & data directories exist
 const uploadsDir = path.resolve(
-  process.env.UPLOADS_DIR || path.join(__dirname, 'public', 'uploads')
+  process.env.UPLOADS_DIR || path.join(projectRoot, 'public', 'uploads')
 );
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
+const dataDir = path.resolve(process.env.DATA_DIR || path.join(projectRoot, 'data'));
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
@@ -2173,7 +2174,7 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.join(__dirname, 'dist');
+    const distPath = path.join(projectRoot, 'dist');
     app.use(express.static(distPath));
     app.get('*', (_req: Request, res: Response) => {
       res.sendFile(path.join(distPath, 'index.html'));
