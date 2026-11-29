@@ -45,24 +45,50 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT || 3000);
 
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
 // Ensure upload & data directories exist
-const uploadsDir = path.join(__dirname, 'public', 'uploads');
+const uploadsDir = path.resolve(
+  process.env.UPLOADS_DIR || path.join(__dirname, 'public', 'uploads')
+);
 if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-const dataDir = path.join(__dirname, 'data');
+const dataDir = path.resolve(process.env.DATA_DIR || path.join(__dirname, 'data'));
 if (!fs.existsSync(dataDir)) {
   fs.mkdirSync(dataDir, { recursive: true });
 }
 ensureServerSessionSecret(dataDir);
 const schedulerStorePath = path.join(dataDir, 'scheduler-store.json');
 const requireAuth = createRequireAuthMiddleware(dataDir);
+
+app.get('/api/health', async (_req: Request, res: Response) => {
+  try {
+    fs.accessSync(dataDir, fs.constants.R_OK | fs.constants.W_OK);
+    fs.accessSync(uploadsDir, fs.constants.R_OK | fs.constants.W_OK);
+    const videoEngine = await getVideoEngineStatus();
+    const healthy = process.env.NODE_ENV !== 'production' || videoEngine.available;
+    return res.status(healthy ? 200 : 503).json({
+      status: healthy ? 'ok' : 'degraded',
+      service: 'autosocial-ai',
+      port: PORT,
+      storage: { dataDir, uploadsDir },
+      videoEngine: videoEngine.available ? videoEngine.engine : 'unavailable',
+      checkedAt: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    return res.status(503).json({
+      status: 'unhealthy',
+      service: 'autosocial-ai',
+      error: error?.message || 'Storage health check failed.',
+      checkedAt: new Date().toISOString(),
+    });
+  }
+});
 
 // Session endpoints so <img> / <video> tags authorize via signed HttpOnly cookie
 app.post('/api/auth/session', async (req: Request, res: Response) => {
@@ -607,7 +633,7 @@ async function submitPostToPublora(params: {
 // ----------------------------------------------------
 // SYSTEM, CONFIG & LOCAL OPEN-SOURCE PROVIDERS STATUS
 // ----------------------------------------------------
-app.get('/api/config/status', async (_req: Request, res: Response) => {
+app.get('/api/config/status', requireAuth, async (_req: Request, res: Response) => {
   const publoraKey = process.env.PUBLORA_API_KEY;
   const store = loadSchedulerStore();
   const [ollama, comfyui, videoEngine] = await Promise.all([
@@ -698,7 +724,7 @@ app.post('/api/providers/ollama/pull', requireAuth, async (req: Request, res: Re
 // ----------------------------------------------------
 // PUBLORA API INTEGRATION ROUTES
 // ----------------------------------------------------
-app.get('/api/publora/platform-connections', async (_req: Request, res: Response) => {
+app.get('/api/publora/platform-connections', requireAuth, async (_req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({
@@ -779,7 +805,7 @@ app.get('/api/publora/platform-connections', async (_req: Request, res: Response
   }
 });
 
-app.post('/api/publora/test-connection', async (req: Request, res: Response) => {
+app.post('/api/publora/test-connection', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -820,7 +846,7 @@ app.post('/api/publora/test-connection', async (req: Request, res: Response) => 
   }
 });
 
-app.post('/api/publora/create-post', async (req: Request, res: Response) => {
+app.post('/api/publora/create-post', requireAuth, async (req: Request, res: Response) => {
   const idempotencyKey =
     (req.headers['idempotency-key'] as string) ||
     `pub-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
@@ -881,7 +907,7 @@ app.post('/api/publora/create-post', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/publora/list-posts', async (req: Request, res: Response) => {
+app.get('/api/publora/list-posts', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -898,7 +924,7 @@ app.get('/api/publora/list-posts', async (req: Request, res: Response) => {
   }
 });
 
-app.get('/api/publora/get-post/:id', async (req: Request, res: Response) => {
+app.get('/api/publora/get-post/:id', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -917,7 +943,7 @@ app.get('/api/publora/get-post/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.put('/api/publora/update-post/:id', async (req: Request, res: Response) => {
+app.put('/api/publora/update-post/:id', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -937,7 +963,7 @@ app.put('/api/publora/update-post/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.post('/api/publora/update-post', async (req: Request, res: Response) => {
+app.post('/api/publora/update-post', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -964,7 +990,7 @@ app.post('/api/publora/update-post', async (req: Request, res: Response) => {
   }
 });
 
-app.delete('/api/publora/delete-post/:id', async (req: Request, res: Response) => {
+app.delete('/api/publora/delete-post/:id', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -983,7 +1009,7 @@ app.delete('/api/publora/delete-post/:id', async (req: Request, res: Response) =
   }
 });
 
-app.post('/api/publora/delete-post', async (req: Request, res: Response) => {
+app.post('/api/publora/delete-post', requireAuth, async (req: Request, res: Response) => {
   const headers = getPubloraHeaders();
   if (!headers) {
     return res.status(401).json({ success: false, error: 'PUBLORA_API_KEY missing' });
@@ -1014,7 +1040,7 @@ app.post('/api/publora/delete-post', async (req: Request, res: Response) => {
 // ----------------------------------------------------
 
 // 0. Open-Source Model & Engine Discovery
-app.get('/api/ai/models', async (_req: Request, res: Response) => {
+app.get('/api/ai/models', requireAuth, async (_req: Request, res: Response) => {
   const [ollama, comfyui, videoEngine] = await Promise.all([
     getOllamaStatus(),
     getComfyUiStatus(),
@@ -1036,7 +1062,7 @@ app.get('/api/ai/models', async (_req: Request, res: Response) => {
 });
 
 // 1. Universal AI Command & Intent Parser (17 Intents via Ollama)
-app.post('/api/ai/command-intent', async (req: Request, res: Response) => {
+app.post('/api/ai/command-intent', requireAuth, async (req: Request, res: Response) => {
   const { command, model } = req.body || {};
   if (!command || typeof command !== 'string' || !command.trim()) {
     return res.status(400).json({ success: false, error: 'Command text is required.' });
@@ -1105,7 +1131,7 @@ Set requiresConfirmation = true ONLY if the user asks to publish live right now 
 });
 
 // 2. Comprehensive Instagram Content Package Generator (Ollama)
-app.post('/api/ai/generate-content', async (req: Request, res: Response) => {
+app.post('/api/ai/generate-content', requireAuth, async (req: Request, res: Response) => {
   const {
     topic,
     format = 'post',
@@ -1182,7 +1208,7 @@ Return a JSON object containing:
 });
 
 // 3. Regenerate specific section (Ollama)
-app.post('/api/ai/regenerate-section', async (req: Request, res: Response) => {
+app.post('/api/ai/regenerate-section', requireAuth, async (req: Request, res: Response) => {
   const { section, originalContent, topic, instruction, language = 'English', tone = 'Engaging', model } =
     req.body || {};
 
@@ -1565,7 +1591,7 @@ app.get('/api/ai/video-status/:jobId', requireAuth, (req: AuthenticatedRequest, 
 });
 
 // 6. Video / Reels Production Studio Plan (Ollama Storyboard & Voiceover)
-app.post('/api/ai/generate-video-plan', async (req: Request, res: Response) => {
+app.post('/api/ai/generate-video-plan', requireAuth, async (req: Request, res: Response) => {
   const { topic, duration = '30s', tone = 'Dynamic and Educational', language = 'English', model } =
     req.body || {};
 
@@ -1608,7 +1634,7 @@ Return ONLY valid JSON with:
 });
 
 // 7. Instagram Agent Skills (All 13 Open-Source Skills via Ollama)
-app.post('/api/ai/run-agent-skill', async (req: Request, res: Response) => {
+app.post('/api/ai/run-agent-skill', requireAuth, async (req: Request, res: Response) => {
   const { skillId, input, model } = req.body || {};
   if (!input || !String(input).trim()) {
     return res.status(400).json({ success: false, error: 'Input prompt is required' });
@@ -1857,10 +1883,11 @@ Return ONLY valid JSON: { "title": string, "hook": string, "caption": string, "h
   };
 }
 
-app.post('/api/scheduler/sync', (req: Request, res: Response) => {
-  const { userId, posts = [], automations = [], autoPublishApproved = false } = req.body || {};
+app.post('/api/scheduler/sync', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const { posts = [], automations = [], autoPublishApproved = false } = req.body || {};
+  const userId = req.authUser?.uid;
   if (!userId) {
-    return res.status(400).json({ success: false, error: 'userId is required' });
+    return res.status(401).json({ success: false, error: 'Authenticated user is required' });
   }
 
   const store = loadSchedulerStore();
@@ -1946,32 +1973,31 @@ app.post('/api/scheduler/sync', (req: Request, res: Response) => {
   });
 });
 
-app.get('/api/scheduler/state', (req: Request, res: Response) => {
-  const userId = String(req.query.userId || '');
+app.get('/api/scheduler/state', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.authUser?.uid || '';
   const store = loadSchedulerStore();
   return res.json({
     success: true,
     lastTickAt: store.lastTickAt,
-    posts: userId ? store.posts.filter((p) => p.userId === userId) : store.posts,
-    automations: userId
-      ? store.automations.filter((a) => a.userId === userId)
-      : store.automations,
-    generatedDrafts: userId
-      ? store.generatedDrafts.filter((d) => d.userId === userId)
-      : store.generatedDrafts,
-    logs: userId ? store.logs.filter((l) => l.userId === userId).slice(0, 20) : store.logs.slice(0, 20),
+    posts: store.posts.filter((p) => p.userId === userId),
+    automations: store.automations.filter((a) => a.userId === userId),
+    generatedDrafts: store.generatedDrafts.filter((d) => d.userId === userId),
+    logs: store.logs.filter((l) => l.userId === userId).slice(0, 20),
   });
 });
 
-app.post('/api/scheduler/ack-drafts', (req: Request, res: Response) => {
-  const { userId } = req.body || {};
+app.post('/api/scheduler/ack-drafts', requireAuth, (req: AuthenticatedRequest, res: Response) => {
+  const userId = req.authUser?.uid;
+  if (!userId) {
+    return res.status(401).json({ success: false, error: 'Authenticated user is required' });
+  }
   const store = loadSchedulerStore();
   store.generatedDrafts = store.generatedDrafts.filter((d) => d.userId !== userId);
   saveSchedulerStore(store);
   return res.json({ success: true });
 });
 
-app.post('/api/scheduler/run-automation', async (req: Request, res: Response) => {
+app.post('/api/scheduler/run-automation', requireAuth, async (req: AuthenticatedRequest, res: Response) => {
   const { rule } = req.body || {};
   if (!rule || !rule.name) {
     return res.status(400).json({ success: false, error: 'Automation rule payload required' });
@@ -2118,7 +2144,7 @@ async function runSchedulerTick() {
 
 cron.schedule('* * * * *', runSchedulerTick);
 
-app.post('/api/scheduler/tick', async (_req: Request, res: Response) => {
+app.post('/api/scheduler/tick', requireAuth, async (_req: AuthenticatedRequest, res: Response) => {
   await runSchedulerTick();
   const store = loadSchedulerStore();
   res.json({
